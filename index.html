@@ -1,1 +1,339 @@
-Hello World
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Symmetrical Tribble &mdash; Design Simétrico Inteligente</title>
+  <style>
+    :root {
+      color-scheme: light;
+      --bg: #0f172a;
+      --surface: rgba(15, 23, 42, 0.75);
+      --text: #e2e8f0;
+      --accent: #38bdf8;
+      --accent-strong: #22d3ee;
+      --muted: #94a3b8;
+      --shadow: rgba(8, 47, 73, 0.35);
+      font-size: 16px;
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    body {
+      margin: 0;
+      font-family: "Inter", "Segoe UI", system-ui, -apple-system, BlinkMacSystemFont, sans-serif;
+      background: radial-gradient(circle at top, #1d4ed8, #0f172a 55%);
+      color: var(--text);
+      line-height: 1.6;
+    }
+
+    header {
+      max-width: 1080px;
+      margin: 0 auto;
+      padding: 3rem 1.5rem 2rem;
+      text-align: center;
+    }
+
+    header h1 {
+      font-size: clamp(2.5rem, 5vw, 4rem);
+      margin-bottom: 1rem;
+      letter-spacing: -0.03em;
+    }
+
+    header p {
+      font-size: clamp(1.1rem, 3vw, 1.4rem);
+      color: var(--muted);
+      max-width: 720px;
+      margin: 0 auto;
+    }
+
+    .cta {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.75rem;
+      background: linear-gradient(135deg, var(--accent), var(--accent-strong));
+      color: #0f172a;
+      padding: 0.85rem 1.8rem;
+      border-radius: 999px;
+      font-weight: 600;
+      text-decoration: none;
+      margin-top: 2.5rem;
+      box-shadow: 0 25px 45px var(--shadow);
+      transition: transform 150ms ease, box-shadow 150ms ease;
+    }
+
+    .cta span {
+      font-size: 1.05rem;
+    }
+
+    .cta:hover {
+      transform: translateY(-3px);
+      box-shadow: 0 30px 60px rgba(56, 189, 248, 0.35);
+    }
+
+    main {
+      max-width: 1080px;
+      margin: 0 auto 6rem;
+      padding: 0 1.5rem 3rem;
+      display: grid;
+      gap: 4rem;
+    }
+
+    section {
+      background: var(--surface);
+      border-radius: 24px;
+      padding: 2.5rem;
+      box-shadow: 0 30px 70px var(--shadow);
+      backdrop-filter: blur(16px);
+    }
+
+    h2 {
+      font-size: clamp(1.8rem, 4vw, 2.4rem);
+      margin-bottom: 1.5rem;
+      letter-spacing: -0.02em;
+    }
+
+    h3 {
+      font-size: 1.35rem;
+      margin: 1.5rem 0 0.75rem;
+    }
+
+    p {
+      margin: 0 0 1.1rem;
+    }
+
+    ul {
+      margin: 0;
+      padding-left: 1.3rem;
+    }
+
+    li {
+      margin-bottom: 0.6rem;
+    }
+
+    .grid {
+      display: grid;
+      gap: 1.5rem;
+    }
+
+    .grid-2 {
+      grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+    }
+
+    .pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.4rem;
+      padding: 0.35rem 0.8rem;
+      border-radius: 999px;
+      background: rgba(56, 189, 248, 0.15);
+      color: var(--accent-strong);
+      font-size: 0.85rem;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      font-weight: 600;
+    }
+
+    .timeline {
+      display: grid;
+      gap: 1.5rem;
+    }
+
+    .timeline-step {
+      display: grid;
+      gap: 0.5rem;
+      grid-template-columns: auto 1fr;
+      align-items: start;
+    }
+
+    .timeline-step strong {
+      font-size: 1.1rem;
+      color: var(--accent-strong);
+    }
+
+    .quote {
+      padding: 1.75rem;
+      border-left: 4px solid var(--accent);
+      background: rgba(15, 23, 42, 0.6);
+      border-radius: 18px;
+      font-style: italic;
+      color: #f1f5f9;
+    }
+
+    footer {
+      text-align: center;
+      padding: 3rem 1.5rem 4rem;
+      color: var(--muted);
+      font-size: 0.95rem;
+    }
+
+    @media (max-width: 600px) {
+      section {
+        padding: 2rem;
+      }
+
+      .timeline-step {
+        grid-template-columns: 1fr;
+      }
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="pill">Micro-SaaS que faz sentido</div>
+    <h1>Symmetrical Tribble</h1>
+    <p>
+      Transforme doodles tortos em logotipos impecáveis com o nosso motor de simetria inteligente.
+      Symmetrical Tribble é a oficina digital que corrige proporções, alinha ângulos e entrega versões
+      equilibradas em minutos.
+    </p>
+    <a class="cta" href="#contato"><span>Quero alinhar meus desenhos</span> →</a>
+  </header>
+
+  <main>
+    <section>
+      <h2>Por que existe um Tribble simétrico?</h2>
+      <p>
+        Nasceu da frustração com círculos que pareciam batatas. Misturamos algoritmos de geometria
+        computacional, teoria das cores e um toque de ficção científica para oferecer simetria digna de
+        monastérios e naves estelares. Ideal para quem precisa de uma mão firme sem dominar ferramentas
+        complexas.
+      </p>
+    </section>
+
+    <section>
+      <h2>Quem usa?</h2>
+      <div class="grid grid-2">
+        <div>
+          <h3>Designers iniciantes</h3>
+          <p>Ganhe confiança gerando layouts equilibrados e consistentes em poucos cliques.</p>
+        </div>
+        <div>
+          <h3>Igrejas e pequenas marcas</h3>
+          <p>Crie brasões, selos e logotipos com simetria reverente e pronta para impressão.</p>
+        </div>
+        <div>
+          <h3>Artesãos e tatuadores</h3>
+          <p>Padronize mandalas, padrões tribais e arabescos para seus clientes com precisão.</p>
+        </div>
+        <div>
+          <h3>Perfeccionistas confessos</h3>
+          <p>Transforme rabiscos desalinhados em formas que dão orgulho de emoldurar.</p>
+        </div>
+      </div>
+    </section>
+
+    <section>
+      <h2>Como funciona</h2>
+      <div class="timeline">
+        <div class="timeline-step">
+          <strong>1</strong>
+          <div>
+            <h3>Envie seu rascunho</h3>
+            <p>Arraste PNG, JPG ou SVG com qualquer forma, rabisco ou ícone.</p>
+          </div>
+        </div>
+        <div class="timeline-step">
+          <strong>2</strong>
+          <div>
+            <h3>Detectamos o eixo de ordem</h3>
+            <p>Nossos algoritmos identificam os vetores de equilíbrio: espelhado, radial ou dual.</p>
+          </div>
+        </div>
+        <div class="timeline-step">
+          <strong>3</strong>
+          <div>
+            <h3>Geramos simetria impecável</h3>
+            <p>Recálculo de proporções, refinamento de ângulos e suavização de curvas ao estilo CAD.</p>
+          </div>
+        </div>
+        <div class="timeline-step">
+          <strong>4</strong>
+          <div>
+            <h3>Sugestões cromáticas</h3>
+            <p>Paletas harmônicas inspiradas em vitrais, motivos bizantinos e geometria sagrada.</p>
+          </div>
+        </div>
+        <div class="timeline-step">
+          <strong>5</strong>
+          <div>
+            <h3>Exportação sem atrito</h3>
+            <p>Baixe em PNG transparente, SVG editável ou vetor pronto para corte a laser.</p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section>
+      <h2>O motor Tribble em números</h2>
+      <div class="grid grid-2">
+        <div>
+          <h3>Reconhecimento inteligente</h3>
+          <p>Detecta até 9 eixos de simetria em menos de 800 ms por arte.</p>
+        </div>
+        <div>
+          <h3>Sugestões cromáticas</h3>
+          <p>14 paletas clássicas prontas + gerador dinâmico baseado em teoria de cor polar.</p>
+        </div>
+        <div>
+          <h3>Biblioteca de presets</h3>
+          <p>Templates litúrgicos, geométricos, florais e sci-fi prontos para remix.</p>
+        </div>
+        <div>
+          <h3>Workflow lucrativo</h3>
+          <p>Reduza de horas para minutos o tempo de entrega de logos e mandalas pagas.</p>
+        </div>
+      </div>
+    </section>
+
+    <section>
+      <h2>Planos pensados para micro-negócios</h2>
+      <div class="grid grid-2">
+        <div>
+          <h3>Solo</h3>
+          <p>R$ 49/mês &mdash; ideal para freelancers e designers iniciantes. Inclui 50 exports e bibliotecas básicas.</p>
+        </div>
+        <div>
+          <h3>Studio</h3>
+          <p>R$ 149/mês &mdash; equipes pequenas, exports ilimitados, presets exclusivos e suporte prioritário.</p>
+        </div>
+        <div>
+          <h3>Missão</h3>
+          <p>R$ 79/mês &mdash; pensado para igrejas e ONGs, com modelos sacros e desconto solidário.</p>
+        </div>
+        <div>
+          <h3>On-demand</h3>
+          <p>Pagou, baixou: créditos avulsos para quem só precisa aparar um círculo rebelde.</p>
+        </div>
+      </div>
+    </section>
+
+    <section>
+      <h2>Depoimentos</h2>
+      <div class="quote">
+        "O Tribble salvou nosso ministério de comunicação. O brasão da igreja finalmente está simétrico
+        como a rosácea do vitral!" &mdash; Irmã Cláudia, Comunidade São Lucas.
+      </div>
+      <div class="quote">
+        "Uso para preparar tatuagens mandálicas. O cliente vê o desenho alinhado e já topa fechar na hora." &mdash;
+        Dudu Morcego, tatuador.
+      </div>
+    </section>
+
+    <section id="contato">
+      <h2>Vamos alinhar seu universo visual?</h2>
+      <p>
+        Cadastre-se para o beta, envie seu primeiro rascunho e receba três variações simétricas prontas para
+        venda. Prometemos tratar seus rabiscos com a mesma reverência que uma tapeçaria medieval.
+      </p>
+      <a class="cta" href="mailto:contato@symmetricaltribble.com"><span>Quero entrar no beta</span> →</a>
+    </section>
+  </main>
+
+  <footer>
+    Symmetrical Tribble &copy; 2024 &middot; Um micro-SaaS apaixonado por proporções e ficção científica.
+  </footer>
+</body>
+</html>

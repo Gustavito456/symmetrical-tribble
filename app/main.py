@@ -320,13 +320,15 @@ class VisitorApp:
 
         bottom_frame = ttk.Frame(charts)
         bottom_frame.pack(fill=tk.BOTH, expand=True)
-        # Create pie chart areas for states, vehicles and agencies.  Each is a small
-        # figure packed side‑by‑side within the bottom frame.  The additional
-        # agency chart allows visualisation of visitor distribution by tourism
-        # agency when comparing years.
+        # Place the "Estados" and "Veículos" pie charts side by side in a single row.  These
+        # occupy the lower portion of the comparison view and maintain equal sizing.
         self.year_state_fig, self.year_state_canvas = self._make_figure(bottom_frame, width=4, height=3)
         self.year_vehicle_fig, self.year_vehicle_canvas = self._make_figure(bottom_frame, width=4, height=3)
-        self.year_agency_fig, self.year_agency_canvas = self._make_figure(bottom_frame, width=4, height=3)
+        # Create a separate frame for the "Agências" chart so it spans the full width below
+        # the state and vehicle charts.  This prevents the agency chart from being squashed.
+        agency_frame = ttk.Frame(charts)
+        agency_frame.pack(fill=tk.BOTH, expand=True)
+        self.year_agency_fig, self.year_agency_canvas = self._make_figure(agency_frame, width=8, height=3)
 
     def _build_month_comparison_tab(self) -> None:
         tab = ttk.Frame(self.compare_notebook)
@@ -360,12 +362,14 @@ class VisitorApp:
 
         bottom_frame = ttk.Frame(charts)
         bottom_frame.pack(fill=tk.BOTH, expand=True)
-        # Create pie chart areas for states, vehicles and agencies for the
-        # month comparison tab.  The third chart visualises visitor totals
-        # by tourism agency across the two months being compared.
+        # Place the "Estados" and "Veículos" pie charts side by side within the bottom frame.
         self.month_state_fig, self.month_state_canvas = self._make_figure(bottom_frame, width=4, height=3)
         self.month_vehicle_fig, self.month_vehicle_canvas = self._make_figure(bottom_frame, width=4, height=3)
-        self.month_agency_fig, self.month_agency_canvas = self._make_figure(bottom_frame, width=4, height=3)
+        # Create a separate frame for the "Agências" chart so it spans the full width below
+        # the other charts, preventing it from being compressed in the row layout.
+        agency_frame = ttk.Frame(charts)
+        agency_frame.pack(fill=tk.BOTH, expand=True)
+        self.month_agency_fig, self.month_agency_canvas = self._make_figure(agency_frame, width=8, height=3)
 
     def _make_figure(self, parent: ttk.Frame, width: float = 6.0, height: float = 4.0):
         figure = Figure(figsize=(width, height), dpi=100)

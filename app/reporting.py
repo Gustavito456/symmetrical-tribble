@@ -124,14 +124,16 @@ def _build_workbook(path: Path, df: pd.DataFrame, *, title: str, period_descript
             # Add pie chart if there is data
             _add_pie_chart(workbook, sheet, len(table_df), name, f"{name}!$A$2:$B$%d")
 
+        # Use sheet names without accented characters to avoid potential issues
+        # with formulas in Excel referencing sheet names.
         if not state_df.empty:
             write_summary_sheet("Estados", state_display, "Total por estado")
 
         if not vehicle_df.empty:
-            write_summary_sheet("Veículos", vehicle_display, "Total por veículo")
+            write_summary_sheet("Veiculos", vehicle_display, "Total por veículo")
 
         if not agency_df.empty:
-            write_summary_sheet("Agências", agency_display, "Total por agência")
+            write_summary_sheet("Agencias", agency_display, "Total por agência")
 
 
 def _add_pie_chart(workbook, sheet, data_length: int, title: str, range_template: str) -> None:

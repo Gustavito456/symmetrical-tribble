@@ -1,4 +1,18 @@
-"""Tkinter based visitor monitoring application."""
+"""Tkinter based visitor monitoring application with agency and deletion support.
+
+This version of the visitor app adds two key features over the original:
+
+* A new input field on the ``Cadastro`` tab allowing the operator to specify
+  the name of a tourism agency.  This value is stored in the database as
+  the ``agency`` column.
+* The ability to delete records directly from the ``Listagem`` tab.  A
+  selected row may be removed via an ``Excluir`` button.  Deletion is
+  confirmed with the user before proceeding.
+
+The rest of the functionality (exporting reports and generating comparisons)
+remains unchanged.
+"""
+
 from __future__ import annotations
 
 import datetime as dt
@@ -47,17 +61,19 @@ class VisitorApp:
         self.city_var = tk.StringVar()
         self.state_var = tk.StringVar()
         self.vehicle_var = tk.StringVar()
+        self.agency_var = tk.StringVar()
 
         self._add_labeled_entry(container, "Data (AAAA-MM-DD):", self.date_var, 0)
         self._add_labeled_entry(container, "Quantidade de visitantes:", self.count_var, 1)
         self._add_labeled_entry(container, "Cidade:", self.city_var, 2)
         self._add_labeled_entry(container, "Estado:", self.state_var, 3)
         self._add_labeled_entry(container, "Veículo:", self.vehicle_var, 4)
+        self._add_labeled_entry(container, "Agência de turismo:", self.agency_var, 5)
 
         submit_btn = ttk.Button(container, text="Registrar", command=self._submit_entry)
-        submit_btn.grid(row=5, column=0, columnspan=2, pady=15, sticky=tk.EW)
+        submit_btn.grid(row=6, column=0, columnspan=2, pady=15, sticky=tk.EW)
 
-        for i in range(5):
+        for i in range(6):
             container.rowconfigure(i, pad=8)
         container.columnconfigure(1, weight=1)
 
@@ -84,17 +100,19 @@ class VisitorApp:
         city = self.city_var.get().strip()
         state = self.state_var.get().strip()
         vehicle = self.vehicle_var.get().strip()
+        agency = self.agency_var.get().strip()
 
         if not city or not state or not vehicle:
             messagebox.showerror("Campos obrigatórios", "Preencha cidade, estado e veículo.")
             return
 
-        repository.add_visit(visit_date, count, city, state, vehicle)
+        repository.add_visit(visit_date, count, city, state, vehicle, agency if agency else None)
         messagebox.showinfo("Registro salvo", "Visita cadastrada com sucesso!")
         self.count_var.set("")
         self.city_var.set("")
         self.state_var.set("")
         self.vehicle_var.set("")
+        self.agency_var.set("")
         self.refresh_listing()
         self._populate_year_inputs()
 
@@ -114,8 +132,10 @@ class VisitorApp:
         ttk.Entry(filter_frame, textvariable=self.filter_end_var, width=15).grid(row=0, column=3)
         ttk.Button(filter_frame, text="Filtrar", command=self.refresh_listing).grid(row=0, column=4, padx=10)
         ttk.Button(filter_frame, text="Limpar", command=self._clear_filters).grid(row=0, column=5, padx=10)
+        ttk.Button(filter_frame, text="Excluir", command=self._delete_selected_visit).grid(row=0, column=6, padx=10)
 
-        columns = ("data", "quantidade", "cidade", "estado", "veiculo")
+        # Include the agency column in the listing.
+        columns = ("data", "quantidade", "cidade", "estado", "veiculo", "agencia")
         self.list_tree = ttk.Treeview(self.list_tab, columns=columns, show="headings", height=20)
         headings = {
             "data": "Data",
@@ -123,13 +143,19 @@ class VisitorApp:
             "cidade": "Cidade",
             "estado": "Estado",
             "veiculo": "Veículo",
+            "agencia": "Agência",
         }
         for col, title in headings.items():
             self.list_tree.heading(col, text=title)
-            self.list_tree.column(col, anchor=tk.CENTER if col != "cidade" else tk.W, width=140)
+            if col == "cidade":
+                anchor = tk.W
+            else:
+                anchor = tk.CENTER
+            self.list_tree.column(col, anchor=anchor, width=140)
         self.list_tree.pack(fill=tk.BOTH, expand=True, padx=10, pady=10)
 
     def refresh_listing(self) -> None:
+        # Clear existing rows
         for row in self.list_tree.get_children():
             self.list_tree.delete(row)
 
@@ -141,12 +167,14 @@ class VisitorApp:
             self.list_tree.insert(
                 "",
                 tk.END,
+                iid=str(visit["id"]),
                 values=(
                     visit["visit_date"],
                     visit["visitor_count"],
                     visit["city"],
                     visit["state"],
                     visit["vehicle"],
+                    visit.get("agency", "") or "",
                 ),
             )
 
@@ -164,6 +192,24 @@ class VisitorApp:
         except ValueError:
             messagebox.showerror("Data inválida", "Use o formato AAAA-MM-DD nas buscas.")
             return None
+
+    def _delete_selected_visit(self) -> None:
+        selected = self.list_tree.selection()
+        if not selected:
+            messagebox.showwarning("Nenhuma seleção", "Selecione um registro para excluir.")
+            return
+        item_id = selected[0]
+        # Confirm deletion
+        if not messagebox.askyesno("Confirmar exclusão", "Deseja realmente excluir o registro selecionado?"):
+            return
+        try:
+            repository.delete_visit(int(item_id))
+        except Exception as exc:
+            messagebox.showerror("Erro ao excluir", str(exc))
+            return
+        messagebox.showinfo("Excluído", "Registro removido com sucesso.")
+        self.refresh_listing()
+        self._populate_year_inputs()
 
     # --- Exportação ---------------------------------------------------
     def _build_export_tab(self) -> None:

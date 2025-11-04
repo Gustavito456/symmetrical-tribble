@@ -1,4 +1,11 @@
-"""Database-facing operations for visitor records."""
+"""Database-facing operations for visitor records with agency support.
+
+This module wraps low-level database operations for creating, retrieving
+and aggregating visit records.  It has been extended to record an
+optional ``agency`` field per visit and to allow deletion of records by
+their primary key.
+"""
+
 from __future__ import annotations
 
 import datetime as dt
@@ -11,16 +18,53 @@ from .database import get_connection
 DATE_FMT = "%Y-%m-%d"
 
 
-def add_visit(visit_date: dt.date, visitor_count: int, city: str, state: str, vehicle: str) -> None:
-    """Insert a new visit record into the database."""
+def add_visit(
+    visit_date: dt.date,
+    visitor_count: int,
+    city: str,
+    state: str,
+    vehicle: str,
+    agency: str | None = None,
+) -> None:
+    """
+    Insert a new visit record into the database.
+
+    Parameters
+    ----------
+    visit_date : datetime.date
+        The date of the visit.
+    visitor_count : int
+        Number of visitors recorded.
+    city : str
+        Name of the city.
+    state : str
+        Two-letter state abbreviation.
+    vehicle : str
+        Mode of transport (e.g., "Carro", "Ônibus").
+    agency : str | None, optional
+        Name of the tourism agency or ``None`` if not applicable.
+    """
     with get_connection() as conn:
         conn.execute(
             """
-            INSERT INTO visits (visit_date, visitor_count, city, state, vehicle)
-            VALUES (?, ?, ?, ?, ?)
+            INSERT INTO visits (visit_date, visitor_count, city, state, vehicle, agency)
+            VALUES (?, ?, ?, ?, ?, ?)
             """,
-            (visit_date.strftime(DATE_FMT), visitor_count, city.upper(), state.upper(), vehicle.upper()),
+            (
+                visit_date.strftime(DATE_FMT),
+                visitor_count,
+                city.upper(),
+                state.upper(),
+                vehicle.upper(),
+                agency.upper() if agency else None,
+            ),
         )
+
+
+def delete_visit(visit_id: int) -> None:
+    """Remove a visit by its ID."""
+    with get_connection() as conn:
+        conn.execute("DELETE FROM visits WHERE id = ?", (visit_id,))
 
 
 def _build_date_filters(start: dt.date | None, end: dt.date | None) -> tuple[str, list[str]]:
@@ -37,11 +81,16 @@ def _build_date_filters(start: dt.date | None, end: dt.date | None) -> tuple[str
 
 
 def fetch_visits(start: dt.date | None = None, end: dt.date | None = None) -> list[dict]:
-    """Fetch visits within an optional date range."""
+    """
+    Fetch visits within an optional date range.
+
+    Returns a list of dictionaries containing ``id``, ``visit_date``,
+    ``visitor_count``, ``city``, ``state``, ``vehicle`` and ``agency`` keys.
+    """
     where_clause, params = _build_date_filters(start, end)
     with get_connection() as conn:
         rows = conn.execute(
-            f"SELECT id, visit_date, visitor_count, city, state, vehicle FROM visits {where_clause} ORDER BY visit_date DESC, id DESC",
+            f"SELECT id, visit_date, visitor_count, city, state, vehicle, agency FROM visits {where_clause} ORDER BY visit_date DESC, id DESC",
             params,
         ).fetchall()
     return [dict(row) for row in rows]
@@ -58,7 +107,10 @@ def fetch_daily(date_value: dt.date) -> pd.DataFrame:
 
 
 def fetch_month(year: int, month: int) -> pd.DataFrame:
-    return _fetch_to_dataframe("strftime('%Y', visit_date) = ? AND strftime('%m', visit_date) = ?", [str(year), f"{month:02d}"])
+    return _fetch_to_dataframe(
+        "strftime('%Y', visit_date) = ? AND strftime('%m', visit_date) = ?",
+        [str(year), f"{month:02d}"],
+    )
 
 
 def fetch_year(year: int) -> pd.DataFrame:
@@ -106,7 +158,7 @@ def weekly_totals(df: pd.DataFrame) -> pd.DataFrame:
 
 def _fetch_to_dataframe(where_clause: str, params: Iterable[str]) -> pd.DataFrame:
     query = (
-        "SELECT visit_date as visit_date, visitor_count, city, state, vehicle "
+        "SELECT visit_date as visit_date, visitor_count, city, state, vehicle, agency "
         "FROM visits "
         f"WHERE {where_clause} "
         "ORDER BY visit_date ASC, id ASC"
@@ -114,7 +166,7 @@ def _fetch_to_dataframe(where_clause: str, params: Iterable[str]) -> pd.DataFram
     with get_connection() as conn:
         rows = conn.execute(query, params).fetchall()
     if not rows:
-        return pd.DataFrame(columns=["visit_date", "visitor_count", "city", "state", "vehicle"])
-    df = pd.DataFrame(rows, columns=["visit_date", "visitor_count", "city", "state", "vehicle"])
+        return pd.DataFrame(columns=["visit_date", "visitor_count", "city", "state", "vehicle", "agency"])
+    df = pd.DataFrame(rows, columns=["visit_date", "visitor_count", "city", "state", "vehicle", "agency"])
     df["visit_date"] = pd.to_datetime(df["visit_date"], format=DATE_FMT)
     return df

@@ -320,8 +320,13 @@ class VisitorApp:
 
         bottom_frame = ttk.Frame(charts)
         bottom_frame.pack(fill=tk.BOTH, expand=True)
+        # Create pie chart areas for states, vehicles and agencies.  Each is a small
+        # figure packed side‑by‑side within the bottom frame.  The additional
+        # agency chart allows visualisation of visitor distribution by tourism
+        # agency when comparing years.
         self.year_state_fig, self.year_state_canvas = self._make_figure(bottom_frame, width=4, height=3)
         self.year_vehicle_fig, self.year_vehicle_canvas = self._make_figure(bottom_frame, width=4, height=3)
+        self.year_agency_fig, self.year_agency_canvas = self._make_figure(bottom_frame, width=4, height=3)
 
     def _build_month_comparison_tab(self) -> None:
         tab = ttk.Frame(self.compare_notebook)
@@ -355,8 +360,12 @@ class VisitorApp:
 
         bottom_frame = ttk.Frame(charts)
         bottom_frame.pack(fill=tk.BOTH, expand=True)
+        # Create pie chart areas for states, vehicles and agencies for the
+        # month comparison tab.  The third chart visualises visitor totals
+        # by tourism agency across the two months being compared.
         self.month_state_fig, self.month_state_canvas = self._make_figure(bottom_frame, width=4, height=3)
         self.month_vehicle_fig, self.month_vehicle_canvas = self._make_figure(bottom_frame, width=4, height=3)
+        self.month_agency_fig, self.month_agency_canvas = self._make_figure(bottom_frame, width=4, height=3)
 
     def _make_figure(self, parent: ttk.Frame, width: float = 6.0, height: float = 4.0):
         figure = Figure(figsize=(width, height), dpi=100)
@@ -385,6 +394,9 @@ class VisitorApp:
 
         self._populate_pie(self.year_state_fig, self.year_state_canvas, result.state_totals, "Estados")
         self._populate_pie(self.year_vehicle_fig, self.year_vehicle_canvas, result.vehicle_totals, "Veículos")
+        # Populate the agency pie chart.  Use the new agency_totals attribute
+        # added in analytics.compare_years to visualise distribution by agency.
+        self._populate_pie(self.year_agency_fig, self.year_agency_canvas, result.agency_totals, "Agências")
 
     def _generate_month_comparison(self) -> None:
         try:
@@ -411,6 +423,9 @@ class VisitorApp:
 
         self._populate_pie(self.month_state_fig, self.month_state_canvas, result.state_totals, "Estados")
         self._populate_pie(self.month_vehicle_fig, self.month_vehicle_canvas, result.vehicle_totals, "Veículos")
+        # Populate the agency pie chart using the aggregated totals computed
+        # from the combined reference and comparison months.
+        self._populate_pie(self.month_agency_fig, self.month_agency_canvas, result.agency_totals, "Agências")
 
     def _populate_pie(self, figure: Figure, canvas: FigureCanvasTkAgg, df, title: str) -> None:
         figure.clf()

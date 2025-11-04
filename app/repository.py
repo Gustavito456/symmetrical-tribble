@@ -135,6 +135,34 @@ def aggregate_vehicles(df: pd.DataFrame) -> pd.DataFrame:
     return grouped.rename("visitors").reset_index()
 
 
+def aggregate_agencies(df: pd.DataFrame) -> pd.DataFrame:
+    """
+    Aggregate visitor counts by tourism agency.
+
+    Parameters
+    ----------
+    df : pandas.DataFrame
+        A dataframe returned from one of the fetch functions containing at
+        least the columns ``agency`` and ``visitor_count``.
+
+    Returns
+    -------
+    pandas.DataFrame
+        A two-column dataframe with ``agency`` and ``visitors`` columns,
+        sorted in descending order by visitor count.  Empty dataframes
+        yield an empty result with matching column names.
+    """
+    if df.empty:
+        return pd.DataFrame(columns=["agency", "visitors"])
+    # Replace missing or empty agency values with a placeholder so that
+    # visits without an agency are counted under a single label.
+    df_copy = df.copy()
+    df_copy["agency_clean"] = df_copy["agency"].fillna("Sem Agência").replace("", "Sem Agência")
+    grouped = df_copy.groupby("agency_clean")["visitor_count"].sum().sort_values(ascending=False)
+    result = grouped.rename("visitors").reset_index().rename(columns={"agency_clean": "agency"})
+    return result
+
+
 def monthly_totals_by_year(df: pd.DataFrame) -> pd.DataFrame:
     if df.empty:
         return pd.DataFrame(columns=["year", "month", "visitor_count"])

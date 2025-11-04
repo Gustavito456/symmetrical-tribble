@@ -1,4 +1,11 @@
-"""Data aggregation helpers for dashboard visualisations."""
+"""Data aggregation helpers for dashboard visualisations with agency support.
+
+This module extends the original analytics to return aggregated totals for
+tourism agencies in addition to states and vehicles.  The comparison
+results now include ``agency_totals`` dataframes which can be used to
+populate pie charts in the user interface and Excel reports.
+"""
+
 from __future__ import annotations
 
 import datetime as dt
@@ -46,6 +53,7 @@ class YearComparisonResult:
     series: Dict[int, List[int]]
     state_totals: pd.DataFrame
     vehicle_totals: pd.DataFrame
+    agency_totals: pd.DataFrame
 
 
 @dataclass
@@ -54,9 +62,27 @@ class MonthComparisonResult:
     series: Dict[str, List[int]]
     state_totals: pd.DataFrame
     vehicle_totals: pd.DataFrame
+    agency_totals: pd.DataFrame
 
 
 def compare_years(start_year: int, end_year: int) -> YearComparisonResult:
+    """
+    Compare visitor counts across a range of years.
+
+    Parameters
+    ----------
+    start_year : int
+        The starting year of the comparison (inclusive).
+    end_year : int
+        The ending year of the comparison (inclusive).  If
+        ``end_year < start_year`` the values are swapped.
+
+    Returns
+    -------
+    YearComparisonResult
+        An object containing monthly visitor series for each year and
+        aggregated totals for states, vehicles and agencies.
+    """
     if end_year < start_year:
         start_year, end_year = end_year, start_year
     start_date = dt.date(start_year, 1, 1)
@@ -72,7 +98,8 @@ def compare_years(start_year: int, end_year: int) -> YearComparisonResult:
 
     state_totals = repository.aggregate_states(df)
     vehicle_totals = repository.aggregate_vehicles(df)
-    return YearComparisonResult(months, series, state_totals, vehicle_totals)
+    agency_totals = repository.aggregate_agencies(df)
+    return YearComparisonResult(months, series, state_totals, vehicle_totals, agency_totals)
 
 
 def compare_months(
@@ -81,6 +108,27 @@ def compare_months(
     comparison_month: int,
     comparison_year: int,
 ) -> MonthComparisonResult:
+    """
+    Compare visitor counts between two specific months.
+
+    Parameters
+    ----------
+    reference_month : int
+        Month of the reference period.
+    reference_year : int
+        Year of the reference period.
+    comparison_month : int
+        Month of the comparison period.
+    comparison_year : int
+        Year of the comparison period.
+
+    Returns
+    -------
+    MonthComparisonResult
+        An object containing weekly visitor series for each month and
+        aggregated totals for states, vehicles and agencies across both
+        periods combined.
+    """
     ref_label = f"{MONTH_FULL_NAMES.get(reference_month, reference_month)} {reference_year}"
     cmp_label = f"{MONTH_FULL_NAMES.get(comparison_month, comparison_month)} {comparison_year}"
 
@@ -97,9 +145,11 @@ def compare_months(
         ref_label: _weekly_totals_for_month(ref_df, reference_year, reference_month),
         cmp_label: _weekly_totals_for_month(cmp_df, comparison_year, comparison_month),
     }
-    state_totals = repository.aggregate_states(pd.concat([ref_df, cmp_df], ignore_index=True))
-    vehicle_totals = repository.aggregate_vehicles(pd.concat([ref_df, cmp_df], ignore_index=True))
-    return MonthComparisonResult(weeks, series, state_totals, vehicle_totals)
+    combined_df = pd.concat([ref_df, cmp_df], ignore_index=True)
+    state_totals = repository.aggregate_states(combined_df)
+    vehicle_totals = repository.aggregate_vehicles(combined_df)
+    agency_totals = repository.aggregate_agencies(combined_df)
+    return MonthComparisonResult(weeks, series, state_totals, vehicle_totals, agency_totals)
 
 
 def _week_labels() -> List[str]:

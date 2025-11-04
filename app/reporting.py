@@ -74,6 +74,7 @@ def _build_workbook(path: Path, df: pd.DataFrame, *, title: str, period_descript
     state_df = repository.aggregate_states(df)
     vehicle_df = repository.aggregate_vehicles(df)
     agency_df = repository.aggregate_agencies(df)
+    country_df = repository.aggregate_countries(df)
 
     # Prepare display data for the "Dados" sheet
     display_df = df.copy()
@@ -85,18 +86,25 @@ def _build_workbook(path: Path, df: pd.DataFrame, *, title: str, period_descript
             "state": "Estado",
             "vehicle": "Veículo",
             "agency": "Agência",
+            "country": "País",
         },
         inplace=True,
     )
-    # Ensure the agency column exists even if all values are NaN
+    # Ensure the agency and country columns exist even if all values are NaN
     if "Agência" not in display_df.columns:
         display_df["Agência"] = ""
-    display_df = display_df[["Data", "Qtd Visitantes", "Cidade", "Estado", "Veículo", "Agência"]]
+    if "País" not in display_df.columns:
+        # Use uppercase default if missing
+        display_df["País"] = ""
+    display_df = display_df[
+        ["Data", "Qtd Visitantes", "Cidade", "Estado", "País", "Veículo", "Agência"]
+    ]
 
     # Prepare summary tables for pie chart sheets
     state_display = state_df.rename(columns={"state": "Estado", "visitors": "Visitantes"})
     vehicle_display = vehicle_df.rename(columns={"vehicle": "Veículo", "visitors": "Visitantes"})
     agency_display = agency_df.rename(columns={"agency": "Agência", "visitors": "Visitantes"})
+    country_display = country_df.rename(columns={"country": "País", "visitors": "Visitantes"})
 
     with pd.ExcelWriter(path, engine="xlsxwriter") as writer:
         workbook = writer.book
@@ -110,8 +118,8 @@ def _build_workbook(path: Path, df: pd.DataFrame, *, title: str, period_descript
         # Use pandas to_excel to write data starting at row 4
         display_df.to_excel(writer, sheet_name="Dados", startrow=4, index=False)
         worksheet.set_row(4, None, header_format)
-        # Set column widths; adjust for the additional "Agência" column
-        for col_idx, width in enumerate([12, 18, 22, 12, 16, 20]):
+        # Set column widths; adjust for the additional "País" and "Agência" columns
+        for col_idx, width in enumerate([12, 18, 22, 12, 16, 16, 20]):
             worksheet.set_column(col_idx, col_idx, width)
 
         # Helper to write summary sheet and chart
@@ -131,6 +139,9 @@ def _build_workbook(path: Path, df: pd.DataFrame, *, title: str, period_descript
 
         if not vehicle_df.empty:
             write_summary_sheet("Veiculos", vehicle_display, "Total por veículo")
+
+        if not country_df.empty:
+            write_summary_sheet("Paises", country_display, "Total por país")
 
         if not agency_df.empty:
             write_summary_sheet("Agencias", agency_display, "Total por agência")

@@ -54,6 +54,7 @@ class YearComparisonResult:
     state_totals: pd.DataFrame
     vehicle_totals: pd.DataFrame
     agency_totals: pd.DataFrame
+    country_totals: pd.DataFrame
 
 
 @dataclass
@@ -63,6 +64,7 @@ class MonthComparisonResult:
     state_totals: pd.DataFrame
     vehicle_totals: pd.DataFrame
     agency_totals: pd.DataFrame
+    country_totals: pd.DataFrame
 
 
 def compare_years(start_year: int, end_year: int) -> YearComparisonResult:
@@ -99,7 +101,10 @@ def compare_years(start_year: int, end_year: int) -> YearComparisonResult:
     state_totals = repository.aggregate_states(df)
     vehicle_totals = repository.aggregate_vehicles(df)
     agency_totals = repository.aggregate_agencies(df)
-    return YearComparisonResult(months, series, state_totals, vehicle_totals, agency_totals)
+    country_totals = repository.aggregate_countries(df)
+    return YearComparisonResult(
+        months, series, state_totals, vehicle_totals, agency_totals, country_totals
+    )
 
 
 def compare_months(
@@ -149,7 +154,10 @@ def compare_months(
     state_totals = repository.aggregate_states(combined_df)
     vehicle_totals = repository.aggregate_vehicles(combined_df)
     agency_totals = repository.aggregate_agencies(combined_df)
-    return MonthComparisonResult(weeks, series, state_totals, vehicle_totals, agency_totals)
+    country_totals = repository.aggregate_countries(combined_df)
+    return MonthComparisonResult(
+        weeks, series, state_totals, vehicle_totals, agency_totals, country_totals
+    )
 
 
 def _week_labels() -> List[str]:

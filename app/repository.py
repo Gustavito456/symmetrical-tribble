@@ -25,6 +25,7 @@ def add_visit(
     state: str,
     vehicle: str,
     agency: str | None = None,
+    country: str | None = None,
 ) -> None:
     """
     Insert a new visit record into the database.
@@ -47,8 +48,16 @@ def add_visit(
     with get_connection() as conn:
         conn.execute(
             """
-            INSERT INTO visits (visit_date, visitor_count, city, state, vehicle, agency)
-            VALUES (?, ?, ?, ?, ?, ?)
+            INSERT INTO visits (
+                visit_date,
+                visitor_count,
+                city,
+                state,
+                vehicle,
+                agency,
+                country
+            )
+            VALUES (?, ?, ?, ?, ?, ?, ?)
             """,
             (
                 visit_date.strftime(DATE_FMT),
@@ -57,6 +66,7 @@ def add_visit(
                 state.upper(),
                 vehicle.upper(),
                 agency.upper() if agency else None,
+                country.upper() if country else None,
             ),
         )
 
@@ -90,7 +100,16 @@ def fetch_visits(start: dt.date | None = None, end: dt.date | None = None) -> li
     where_clause, params = _build_date_filters(start, end)
     with get_connection() as conn:
         rows = conn.execute(
-            f"SELECT id, visit_date, visitor_count, city, state, vehicle, agency FROM visits {where_clause} ORDER BY visit_date DESC, id DESC",
+            f"""SELECT
+                id,
+                visit_date,
+                visitor_count,
+                city,
+                state,
+                vehicle,
+                agency,
+                country
+            FROM visits {where_clause} ORDER BY visit_date DESC, id DESC""",
             params,
         ).fetchall()
     return [dict(row) for row in rows]
@@ -162,6 +181,36 @@ def aggregate_agencies(df: pd.DataFrame) -> pd.DataFrame:
     result = grouped.rename("visitors").reset_index().rename(columns={"agency_clean": "agency"})
     return result
 
+# New aggregation for countries
+def aggregate_countries(df: pd.DataFrame) -> pd.DataFrame:
+    """
+    Aggregate visitor counts by country.
+
+    Parameters
+    ----------
+    df : pandas.DataFrame
+        A dataframe returned from one of the fetch functions containing at
+        least the columns ``country`` and ``visitor_count``.
+
+    Returns
+    -------
+    pandas.DataFrame
+        A two-column dataframe with ``country`` and ``visitors`` columns,
+        sorted in descending order by visitor count.  Empty dataframes
+        yield an empty result with matching column names.
+    """
+    if df.empty:
+        return pd.DataFrame(columns=["country", "visitors"])
+    # Replace missing or empty country values with a placeholder so that
+    # visits without a country are counted under a single label.
+    df_copy = df.copy()
+    df_copy["country_clean"] = df_copy["country"].fillna("Sem País").replace("", "Sem País")
+    grouped = df_copy.groupby("country_clean")["visitor_count"].sum().sort_values(ascending=False)
+    result = (
+        grouped.rename("visitors").reset_index().rename(columns={"country_clean": "country"})
+    )
+    return result
+
 
 def monthly_totals_by_year(df: pd.DataFrame) -> pd.DataFrame:
     if df.empty:
@@ -186,7 +235,7 @@ def weekly_totals(df: pd.DataFrame) -> pd.DataFrame:
 
 def _fetch_to_dataframe(where_clause: str, params: Iterable[str]) -> pd.DataFrame:
     query = (
-        "SELECT visit_date as visit_date, visitor_count, city, state, vehicle, agency "
+        "SELECT visit_date as visit_date, visitor_count, city, state, vehicle, agency, country "
         "FROM visits "
         f"WHERE {where_clause} "
         "ORDER BY visit_date ASC, id ASC"
@@ -194,7 +243,28 @@ def _fetch_to_dataframe(where_clause: str, params: Iterable[str]) -> pd.DataFram
     with get_connection() as conn:
         rows = conn.execute(query, params).fetchall()
     if not rows:
-        return pd.DataFrame(columns=["visit_date", "visitor_count", "city", "state", "vehicle", "agency"])
-    df = pd.DataFrame(rows, columns=["visit_date", "visitor_count", "city", "state", "vehicle", "agency"])
+        return pd.DataFrame(
+            columns=[
+                "visit_date",
+                "visitor_count",
+                "city",
+                "state",
+                "vehicle",
+                "agency",
+                "country",
+            ]
+        )
+    df = pd.DataFrame(
+        rows,
+        columns=[
+            "visit_date",
+            "visitor_count",
+            "city",
+            "state",
+            "vehicle",
+            "agency",
+            "country",
+        ],
+    )
     df["visit_date"] = pd.to_datetime(df["visit_date"], format=DATE_FMT)
     return df

@@ -1,9 +1,9 @@
 """SQLite database utilities for the visitor monitoring application.
 
-This version of the module adds support for an optional ``agency`` field
-that records the name of a tourism agency (if any) associated with each
-visit. It also ensures that legacy databases are transparently upgraded
-to include the new column.
+This version of the module adds support for optional ``agency`` and
+``country`` fields that record the name of a tourism agency and country
+(if any) associated with each visit. It also ensures that legacy
+databases are transparently upgraded to include the new columns.
 """
 
 from __future__ import annotations
@@ -68,18 +68,21 @@ def initialize_database() -> None:
                 state TEXT NOT NULL,
                 vehicle TEXT NOT NULL,
                 agency TEXT,
+                country TEXT,
                 created_at TEXT DEFAULT CURRENT_TIMESTAMP
             )
             """
         )
-        # Attempt to add the ``agency`` column to legacy tables.  This
-        # operation will fail gracefully if the column already exists.
-        try:
-            conn.execute("ALTER TABLE visits ADD COLUMN agency TEXT")
-        except sqlite3.OperationalError:
-            # The column already exists or the table schema does not allow
-            # alteration.  In either case, ignore the error.
-            pass
+        # Attempt to add the ``agency`` and ``country`` columns to legacy
+        # tables.  These operations will fail gracefully if the columns
+        # already exist.
+        for column in ("agency", "country"):
+            try:
+                conn.execute(f"ALTER TABLE visits ADD COLUMN {column} TEXT")
+            except sqlite3.OperationalError:
+                # The column already exists or the table schema does not allow
+                # alteration.  In either case, ignore the error.
+                pass
 
 
 def seed_sample_data(rows: Iterable[tuple[str, int, str, str, str, str | None]] | None = None) -> None:

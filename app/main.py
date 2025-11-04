@@ -60,6 +60,8 @@ class VisitorApp:
         self.count_var = tk.StringVar()
         self.city_var = tk.StringVar()
         self.state_var = tk.StringVar()
+        # Set default country to BRASIL; user can edit if necessary
+        self.country_var = tk.StringVar(value="BRASIL")
         self.vehicle_var = tk.StringVar()
         self.agency_var = tk.StringVar()
 
@@ -67,13 +69,14 @@ class VisitorApp:
         self._add_labeled_entry(container, "Quantidade de visitantes:", self.count_var, 1)
         self._add_labeled_entry(container, "Cidade:", self.city_var, 2)
         self._add_labeled_entry(container, "Estado:", self.state_var, 3)
-        self._add_labeled_entry(container, "Veículo:", self.vehicle_var, 4)
-        self._add_labeled_entry(container, "Agência de turismo:", self.agency_var, 5)
+        self._add_labeled_entry(container, "País:", self.country_var, 4)
+        self._add_labeled_entry(container, "Veículo:", self.vehicle_var, 5)
+        self._add_labeled_entry(container, "Agência de turismo:", self.agency_var, 6)
 
         submit_btn = ttk.Button(container, text="Registrar", command=self._submit_entry)
-        submit_btn.grid(row=6, column=0, columnspan=2, pady=15, sticky=tk.EW)
+        submit_btn.grid(row=7, column=0, columnspan=2, pady=15, sticky=tk.EW)
 
-        for i in range(6):
+        for i in range(7):
             container.rowconfigure(i, pad=8)
         container.columnconfigure(1, weight=1)
 
@@ -99,18 +102,32 @@ class VisitorApp:
 
         city = self.city_var.get().strip()
         state = self.state_var.get().strip()
+        country = self.country_var.get().strip()
         vehicle = self.vehicle_var.get().strip()
         agency = self.agency_var.get().strip()
 
         if not city or not state or not vehicle:
-            messagebox.showerror("Campos obrigatórios", "Preencha cidade, estado e veículo.")
+            messagebox.showerror(
+                "Campos obrigatórios", "Preencha cidade, estado e veículo."
+            )
             return
 
-        repository.add_visit(visit_date, count, city, state, vehicle, agency if agency else None)
+        # Default to BRASIL if no country provided
+        country_value = country if country else "BRASIL"
+        repository.add_visit(
+            visit_date,
+            count,
+            city,
+            state,
+            vehicle,
+            agency if agency else None,
+            country_value,
+        )
         messagebox.showinfo("Registro salvo", "Visita cadastrada com sucesso!")
         self.count_var.set("")
         self.city_var.set("")
         self.state_var.set("")
+        self.country_var.set("BRASIL")
         self.vehicle_var.set("")
         self.agency_var.set("")
         self.refresh_listing()
@@ -134,24 +151,40 @@ class VisitorApp:
         ttk.Button(filter_frame, text="Limpar", command=self._clear_filters).grid(row=0, column=5, padx=10)
         ttk.Button(filter_frame, text="Excluir", command=self._delete_selected_visit).grid(row=0, column=6, padx=10)
 
-        # Include the agency column in the listing.
-        columns = ("data", "quantidade", "cidade", "estado", "veiculo", "agencia")
-        self.list_tree = ttk.Treeview(self.list_tab, columns=columns, show="headings", height=20)
+        # Include the country and agency columns in the listing.
+        columns = (
+            "data",
+            "quantidade",
+            "cidade",
+            "estado",
+            "pais",
+            "veiculo",
+            "agencia",
+        )
+        self.list_tree = ttk.Treeview(
+            self.list_tab, columns=columns, show="headings", height=20
+        )
         headings = {
             "data": "Data",
             "quantidade": "Qtd",
             "cidade": "Cidade",
             "estado": "Estado",
+            "pais": "País",
             "veiculo": "Veículo",
             "agencia": "Agência",
         }
         for col, title in headings.items():
             self.list_tree.heading(col, text=title)
-            if col == "cidade":
+            if col in ("cidade", "pais"):
                 anchor = tk.W
             else:
                 anchor = tk.CENTER
-            self.list_tree.column(col, anchor=anchor, width=140)
+            # Provide slightly smaller width for País column
+            if col == "pais":
+                width = 100
+            else:
+                width = 140
+            self.list_tree.column(col, anchor=anchor, width=width)
         self.list_tree.pack(fill=tk.BOTH, expand=True, padx=10, pady=10)
 
     def refresh_listing(self) -> None:
@@ -173,6 +206,7 @@ class VisitorApp:
                     visit["visitor_count"],
                     visit["city"],
                     visit["state"],
+                    visit.get("country", "") or "",
                     visit["vehicle"],
                     visit.get("agency", "") or "",
                 ),
@@ -318,17 +352,24 @@ class VisitorApp:
         self.year_line_fig, self.year_line_canvas = self._make_figure(charts)
         self.year_line_fig.subplots_adjust(bottom=0.15)
 
-        bottom_frame = ttk.Frame(charts)
-        bottom_frame.pack(fill=tk.BOTH, expand=True)
-        # Place the "Estados" and "Veículos" pie charts side by side in a single row.  These
-        # occupy the lower portion of the comparison view and maintain equal sizing.
-        self.year_state_fig, self.year_state_canvas = self._make_figure(bottom_frame, width=4, height=3)
-        self.year_vehicle_fig, self.year_vehicle_canvas = self._make_figure(bottom_frame, width=4, height=3)
-        # Create a separate frame for the "Agências" chart so it spans the full width below
-        # the state and vehicle charts.  This prevents the agency chart from being squashed.
-        agency_frame = ttk.Frame(charts)
-        agency_frame.pack(fill=tk.BOTH, expand=True)
-        self.year_agency_fig, self.year_agency_canvas = self._make_figure(agency_frame, width=8, height=3)
+        # Create two rows of pie charts: first for Estados and Veículos; second for Países and Agências.
+        row1 = ttk.Frame(charts)
+        row1.pack(fill=tk.BOTH, expand=True)
+        self.year_state_fig, self.year_state_canvas = self._make_figure(
+            row1, width=4, height=3
+        )
+        self.year_vehicle_fig, self.year_vehicle_canvas = self._make_figure(
+            row1, width=4, height=3
+        )
+
+        row2 = ttk.Frame(charts)
+        row2.pack(fill=tk.BOTH, expand=True)
+        self.year_country_fig, self.year_country_canvas = self._make_figure(
+            row2, width=4, height=3
+        )
+        self.year_agency_fig, self.year_agency_canvas = self._make_figure(
+            row2, width=4, height=3
+        )
 
     def _build_month_comparison_tab(self) -> None:
         tab = ttk.Frame(self.compare_notebook)
@@ -360,16 +401,24 @@ class VisitorApp:
         self.month_line_fig, self.month_line_canvas = self._make_figure(charts)
         self.month_line_fig.subplots_adjust(bottom=0.18)
 
-        bottom_frame = ttk.Frame(charts)
-        bottom_frame.pack(fill=tk.BOTH, expand=True)
-        # Place the "Estados" and "Veículos" pie charts side by side within the bottom frame.
-        self.month_state_fig, self.month_state_canvas = self._make_figure(bottom_frame, width=4, height=3)
-        self.month_vehicle_fig, self.month_vehicle_canvas = self._make_figure(bottom_frame, width=4, height=3)
-        # Create a separate frame for the "Agências" chart so it spans the full width below
-        # the other charts, preventing it from being compressed in the row layout.
-        agency_frame = ttk.Frame(charts)
-        agency_frame.pack(fill=tk.BOTH, expand=True)
-        self.month_agency_fig, self.month_agency_canvas = self._make_figure(agency_frame, width=8, height=3)
+        # Create two rows of pie charts: first for Estados and Veículos; second for Países and Agências.
+        row1 = ttk.Frame(charts)
+        row1.pack(fill=tk.BOTH, expand=True)
+        self.month_state_fig, self.month_state_canvas = self._make_figure(
+            row1, width=4, height=3
+        )
+        self.month_vehicle_fig, self.month_vehicle_canvas = self._make_figure(
+            row1, width=4, height=3
+        )
+
+        row2 = ttk.Frame(charts)
+        row2.pack(fill=tk.BOTH, expand=True)
+        self.month_country_fig, self.month_country_canvas = self._make_figure(
+            row2, width=4, height=3
+        )
+        self.month_agency_fig, self.month_agency_canvas = self._make_figure(
+            row2, width=4, height=3
+        )
 
     def _make_figure(self, parent: ttk.Frame, width: float = 6.0, height: float = 4.0):
         figure = Figure(figsize=(width, height), dpi=100)
@@ -396,11 +445,28 @@ class VisitorApp:
         ax.legend()
         self.year_line_canvas.draw()
 
-        self._populate_pie(self.year_state_fig, self.year_state_canvas, result.state_totals, "Estados")
-        self._populate_pie(self.year_vehicle_fig, self.year_vehicle_canvas, result.vehicle_totals, "Veículos")
-        # Populate the agency pie chart.  Use the new agency_totals attribute
-        # added in analytics.compare_years to visualise distribution by agency.
-        self._populate_pie(self.year_agency_fig, self.year_agency_canvas, result.agency_totals, "Agências")
+        self._populate_pie(
+            self.year_state_fig, self.year_state_canvas, result.state_totals, "Estados"
+        )
+        self._populate_pie(
+            self.year_vehicle_fig,
+            self.year_vehicle_canvas,
+            result.vehicle_totals,
+            "Veículos",
+        )
+        self._populate_pie(
+            self.year_country_fig,
+            self.year_country_canvas,
+            result.country_totals,
+            "Países",
+        )
+        # Populate the agency pie chart using the new agency_totals attribute
+        self._populate_pie(
+            self.year_agency_fig,
+            self.year_agency_canvas,
+            result.agency_totals,
+            "Agências",
+        )
 
     def _generate_month_comparison(self) -> None:
         try:
@@ -425,11 +491,29 @@ class VisitorApp:
         ax.legend()
         self.month_line_canvas.draw()
 
-        self._populate_pie(self.month_state_fig, self.month_state_canvas, result.state_totals, "Estados")
-        self._populate_pie(self.month_vehicle_fig, self.month_vehicle_canvas, result.vehicle_totals, "Veículos")
+        self._populate_pie(
+            self.month_state_fig, self.month_state_canvas, result.state_totals, "Estados"
+        )
+        self._populate_pie(
+            self.month_vehicle_fig,
+            self.month_vehicle_canvas,
+            result.vehicle_totals,
+            "Veículos",
+        )
+        self._populate_pie(
+            self.month_country_fig,
+            self.month_country_canvas,
+            result.country_totals,
+            "Países",
+        )
         # Populate the agency pie chart using the aggregated totals computed
         # from the combined reference and comparison months.
-        self._populate_pie(self.month_agency_fig, self.month_agency_canvas, result.agency_totals, "Agências")
+        self._populate_pie(
+            self.month_agency_fig,
+            self.month_agency_canvas,
+            result.agency_totals,
+            "Agências",
+        )
 
     def _populate_pie(self, figure: Figure, canvas: FigureCanvasTkAgg, df, title: str) -> None:
         figure.clf()

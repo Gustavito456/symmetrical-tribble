@@ -27,8 +27,8 @@ matplotlib.use("TkAgg")
 from matplotlib.backends.backend_tkagg import FigureCanvasTkAgg
 from matplotlib.figure import Figure
 
-from . import analytics, reporting, repository
-from .database import initialize_database
+from app import analytics, reporting, repository
+from app.database import initialize_database
 
 
 class VisitorApp:

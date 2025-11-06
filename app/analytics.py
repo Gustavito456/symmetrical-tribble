@@ -14,7 +14,7 @@ from typing import Dict, List
 
 import pandas as pd
 
-from . import repository
+from app import repository
 
 MONTH_LABELS = [
     "Jan",

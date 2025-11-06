@@ -14,7 +14,7 @@ from pathlib import Path
 
 import pandas as pd
 
-from . import repository
+from app import repository
 
 EXPORT_DIR = Path("exports")
 

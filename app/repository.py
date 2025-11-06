@@ -13,7 +13,7 @@ from typing import Iterable, List, Sequence
 
 import pandas as pd
 
-from .database import get_connection
+from app.database import get_connection
 
 DATE_FMT = "%Y-%m-%d"
 
